@@ -48,7 +48,7 @@ import './schedule.css';
  */
 
 /** The salon's phone, as the website shows it for a locked country */
-const SALON_PHONE = '+961 3 896 074';
+const SALON_PHONE = '+961 78 808 100';
 
 /** A country without upcoming appointments (one object, so its calendars don't rebuild each render) */
 const NO_BOOKINGS: Record<string, string[]> = {};
