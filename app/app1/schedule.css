@@ -16,6 +16,38 @@
 .sch-country.is-locked .sch-pin { background: #fef2f2; color: #b42318; }
 .sch-country__ar { font-weight: 400; color: var(--rd-muted); }
 
+/* the arrow, pin and name fold the card down to its top line; status and Lock stay */
+.rd-main .sch-fold { flex: 0 1 auto; min-width: 0; margin: 0; font: inherit; letter-spacing: normal; }
+.sch-fold__btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 -6px -8px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.sch-fold__btn:hover { background: var(--rd-bg); }
+.sch-fold__btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(171, 105, 93, 0.25); }
+.sch-fold__arrow { flex: none; color: #a1a1aa; transition: transform 0.2s, color 0.15s; }
+.sch-fold__btn:hover .sch-fold__arrow { color: var(--rd-text); }
+.sch-fold__btn[aria-expanded="true"] .sch-fold__arrow { transform: rotate(90deg); }
+.sch-fold__text { display: grid; min-width: 0; }
+.sch-fold__text .rd-card__title { line-height: 1.2; } /* as the heading it was */
+.sch-country.is-folded > .rd-card__head { margin-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sch-country__body { animation: sch-unfold 0.2s ease-out; }
+}
+@keyframes sch-unfold {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
 .sch-row {
   display: flex;
   align-items: center;
@@ -181,3 +213,80 @@
 .sch-day { width: 150px; font-weight: 500; }
 .sch-add-date { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sch-add-date .rd-input { width: auto; }
+
+/* ---------------------------------------- cities abroad: one tab per city */
+.sch-cityplans__hint { margin-bottom: 12px; }
+.sch-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sch-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 14px 0 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  color: #52525b;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.sch-tab:hover { border-color: #d4d4d8; color: var(--rd-text); }
+.sch-tab.is-on { border-color: var(--rd-accent); background: var(--rd-accent-soft); color: var(--rd-text); }
+.sch-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(171, 105, 93, 0.25); }
+/* open: green · no upcoming dates: amber · locked: red */
+.sch-tab__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #12b76a; }
+.sch-tab__dot.is-none { background: #f79009; }
+.sch-tab__dot.is-locked { background: #d92d20; }
+.sch-tab__warn { flex: none; color: #d92d20; }
+/* read by screen readers only */
+.sch-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* the open tab's city: its own schedule */
+.sch-city { padding: 16px; border: 1px solid var(--rd-border); border-radius: 12px; }
+.sch-city__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.rd-main .sch-city__name { margin: 0; font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em; color: var(--rd-text); }
+.sch-pin--sm { width: 34px; height: 34px; border-radius: 9px; }
+.sch-city.is-locked .sch-pin { background: #fef2f2; color: #b42318; }
+@media (max-width: 640px) {
+  .sch-city { padding: 12px; }
+}
+
+/* two cities open at the same time */
+.sch-clashlist { margin: 6px 0 0; padding-left: 18px; }
+.sch-clash { color: #b42318; }
+.sch-datelist li.is-clash .sch-datelist__date { color: #b42318; }
+/* a line of its own under a date's hours */
+.sch-rowline { display: flex; align-items: flex-start; flex-basis: 100%; gap: 6px; font-size: 12.5px; line-height: 1.45; }
+.sch-rowline svg { flex: none; margin-top: 1px; }
+/* why picked days were left out */
+.sch-note { margin: 0 0 8px; }
+.sch-note > span { flex: 1; min-width: 0; }
+.sch-note .rd-btn { width: 26px; height: 26px; margin: -3px -6px -3px 0; color: inherit !important; }
+
+/* calendar: days another city is open are striped; a ring marks a date open in two cities at the same time */
+.sch-cal__day.is-other:not(.is-on) { background: repeating-linear-gradient(135deg, #e4e4e7 0 2px, transparent 2px 6px); }
+.sch-cal__day.is-other:not(.is-on):hover:not(:disabled) { background: #f4f4f5; }
+.sch-cal__day.is-clash { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #d92d20; }
+.sch-cal__day.is-clash:focus-visible { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #d92d20, 0 0 0 4px rgba(217, 45, 32, 0.3); }
+.sch-cal__legend i.is-other {
+  background: repeating-linear-gradient(135deg, #a1a1aa 0 1px, #fff 1px 3px);
+  box-shadow: inset 0 0 0 1px #d4d4d8;
+}
+.sch-cal__legend i.is-clash { background: var(--rd-accent); box-shadow: 0 0 0 2px #d92d20; }
