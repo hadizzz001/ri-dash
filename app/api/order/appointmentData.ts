@@ -10,6 +10,8 @@ import {
   discountPercentOf,
   isDate,
   isHour,
+  paymentFeePercentFor,
+  paymentMethodOf,
 } from "../../utils/appointments";
 
 /**
@@ -17,8 +19,10 @@ import {
  * (amounts as strings, as the Order model stores them) and the matching
  * fields of the website's Booking document (amounts as numbers).
  *
- * Only the keys present in `body` are changed; the cart, the place or the
- * service type re-price the booking with the same rules as the website.
+ * Only the keys present in `body` are changed; the cart, the place, the
+ * service type or the payment method re-price the booking with the same
+ * rules as the website. The payment fee % is never taken from `body`: it
+ * comes from the method (see paymentFeePercentFor).
  */
 export function buildUpdate(body: any, current: any = {}) {
   const errors: string[] = [];
@@ -51,6 +55,11 @@ export function buildUpdate(body: any, current: any = {}) {
     }
   }
   if ("paid" in body) order.paid = !!body.paid;
+  if ("paymentMethod" in body) {
+    const method = String(body.paymentMethod ?? "").trim();
+    if (method && !paymentMethodOf(method)) errors.push("Unknown payment method");
+    else order.paymentMethod = method || null;
+  }
 
   if ("name" in order && !order.name) errors.push("Client name is required");
   if ("date" in order && !isDate(order.date)) errors.push("Invalid date");
@@ -59,7 +68,9 @@ export function buildUpdate(body: any, current: any = {}) {
     errors.push("Invalid email");
 
   // Re-price when anything that changes the amount was sent
-  const reprice = ["cart", "country", "city", "serviceType", "taxPercent", "discountPercent"].some((k) => k in body);
+  const reprice = ["cart", "country", "city", "serviceType", "taxPercent", "discountPercent", "paymentMethod"].some(
+    (k) => k in body
+  );
   let totals: ReturnType<typeof computeTotals> | null = null;
   if (reprice) {
     const cart = "cart" in body ? cleanCart(body.cart) : cleanCart(current.cart);
@@ -72,9 +83,12 @@ export function buildUpdate(body: any, current: any = {}) {
       taxPercent: "taxPercent" in body ? Number(body.taxPercent) : Number(current.taxPercent) || 0,
       discountPercent:
         "discountPercent" in body ? Number(body.discountPercent) || 0 : discountPercentOf(current),
+      paymentFeePercent: paymentFeePercentFor(pick("paymentMethod"), current),
     });
     order.discountPercent = String(totals.discountPercent);
     order.discount = String(totals.discount);
+    order.paymentFeePercent = String(totals.paymentFeePercent);
+    order.paymentFee = String(totals.paymentFee);
     order.cart = cart;
     order.subtotal = String(totals.subtotal);
     order.homeFee = String(totals.homeFee);
@@ -86,7 +100,10 @@ export function buildUpdate(body: any, current: any = {}) {
   // The website's Booking keeps numbers and a Date for cancelledAt
   const booking: Record<string, any> = {};
   Object.entries(order).forEach(([k, v]) => {
-    if (["subtotal", "homeFee", "discount", "discountPercent", "taxPercent", "tax", "total"].includes(k)) booking[k] = Number(v);
+    if (
+      ["subtotal", "homeFee", "discount", "discountPercent", "taxPercent", "tax", "paymentFeePercent", "paymentFee", "total"].includes(k)
+    )
+      booking[k] = Number(v);
     else if (k === "cancelledAt") booking[k] = v ? { $date: (v as Date).toISOString() } : null;
     else booking[k] = v;
   });

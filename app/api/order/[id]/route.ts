@@ -21,7 +21,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 /**
  * Edit an appointment. Any of: name, phone, email, country, city, date, hour,
- * serviceType, staff, notes, status, paid, cart, taxPercent.
+ * serviceType, staff, notes, status, paid, cart, taxPercent, discountPercent,
+ * paymentMethod (the total follows it).
  * An empty body marks it as paid (what the old "Mark as paid" button sent).
  * A time already taken at the same place answers 409 unless `force` is set.
  */

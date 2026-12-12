@@ -140,7 +140,8 @@ export const notifyAppointmentChanged = safely(async (before: any, after: any) =
   const priceOrServices =
     !sameServices(before.cart, after.cart) ||
     Number(before.total) !== Number(after.total) ||
-    (before.serviceType || "") !== (after.serviceType || "");
+    (before.serviceType || "") !== (after.serviceType || "") ||
+    (before.paymentMethod || "") !== (after.paymentMethod || "");
   const otherFields = ["name", "phone", "email", "notes", "staff"].some((k) => (before[k] || "") !== (after[k] || ""));
   const paidNow = !before.paid && !!after.paid;
   const isUpcoming = String(after.date) >= new Date().toISOString().slice(0, 10);

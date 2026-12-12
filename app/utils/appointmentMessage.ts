@@ -3,7 +3,7 @@
  * Same layout as the website's booking message (my-app/app/lib/bookingMessage.js)
  * so the client sees every detail of the booking, in their language.
  */
-import { LEBANON, computeTotals, discountPercentOf } from "./appointments";
+import { LEBANON, computeTotals, discountPercentOf, paymentFeePercentFor } from "./appointments";
 
 type Lang = "en" | "ar" | "fr";
 
@@ -21,6 +21,8 @@ const T = {
     staffs: { hijab: "Hijab", rafi: "Rafi", regular: "General" } as Record<string, string>,
     serviceType: "Service type",
     serviceTypes: { salon: "Salon service", home: "Home service" } as Record<string, string>,
+    paymentMethod: "Payment method",
+    paymentMethods: { whish: "Whish", card: "Visa / Mastercard", bank: "Bank transfer" } as Record<string, string>,
     date: "Date",
     time: "Time",
     duration: "Duration",
@@ -29,6 +31,7 @@ const T = {
     homeFee: "Home service (×2)",
     discount: "Discount",
     tax: "Tax",
+    paymentFee: "Payment fee",
     total: "Total",
     deposit: "Deposit to confirm (25%)",
     notes: "Notes",
@@ -57,6 +60,8 @@ const T = {
     staffs: { hijab: "محجبة", rafi: "رافي", regular: "عام" } as Record<string, string>,
     serviceType: "نوع الخدمة",
     serviceTypes: { salon: "خدمة في الصالون", home: "خدمة منزلية" } as Record<string, string>,
+    paymentMethod: "طريقة الدفع",
+    paymentMethods: { whish: "Whish", card: "Visa / Mastercard", bank: "تحويل مصرفي" } as Record<string, string>,
     date: "التاريخ",
     time: "الوقت",
     duration: "المدة",
@@ -65,6 +70,7 @@ const T = {
     homeFee: "خدمة منزلية (ضعف السعر)",
     discount: "الخصم",
     tax: "الضريبة",
+    paymentFee: "رسوم الدفع",
     total: "الإجمالي",
     deposit: "العربون للتأكيد (25%)",
     notes: "ملاحظات",
@@ -89,6 +95,8 @@ const T = {
     staffs: { hijab: "Hijab", rafi: "Rafi", regular: "Général" } as Record<string, string>,
     serviceType: "Type de service",
     serviceTypes: { salon: "Au salon", home: "À domicile" } as Record<string, string>,
+    paymentMethod: "Mode de paiement",
+    paymentMethods: { whish: "Whish", card: "Visa / Mastercard", bank: "Virement bancaire" } as Record<string, string>,
     date: "Date",
     time: "Heure",
     duration: "Durée",
@@ -97,6 +105,7 @@ const T = {
     homeFee: "Service à domicile (×2)",
     discount: "Remise",
     tax: "Taxe",
+    paymentFee: "Frais de paiement",
     total: "Total",
     deposit: "Acompte de confirmation (25 %)",
     notes: "Remarques",
@@ -143,6 +152,7 @@ export function buildUpdateMessage(b: any, langIn?: string | null): string {
     serviceType: b.serviceType,
     taxPercent: Number(b.taxPercent) || 0,
     discountPercent: discountPercentOf(b),
+    paymentFeePercent: paymentFeePercentFor(b.paymentMethod, b),
   });
   const minutes = cart.reduce((a: number, c: any) => a + (c.duration || 0) * c.qty, 0);
 
@@ -152,14 +162,16 @@ export function buildUpdateMessage(b: any, langIn?: string | null): string {
         i.duration ? ` (${i.duration} ${t.mins})` : ""
       }`
   );
-  const extra = totals.homeFee || totals.tax || totals.discount
+  const extra = totals.homeFee || totals.tax || totals.discount || totals.paymentFee
     ? [
         `${t.subtotal}: ${money(totals.subtotal)}`,
         totals.homeFee ? `${t.homeFee}: ${money(totals.homeFee)}` : null,
         totals.discount ? `${t.discount} (${totals.discountPercent}%): -${money(totals.discount)}` : null,
         totals.tax ? `${t.tax} (${totals.taxPercent}%): ${money(totals.tax)}` : null,
+        totals.paymentFee ? `${t.paymentFee} (${totals.paymentFeePercent}%): ${money(totals.paymentFee)}` : null,
       ]
     : [];
+  const payment = t.paymentMethods[b.paymentMethod];
   const status = t.statuses[b.status || "pending"];
   const deposit = b.country && b.country !== LEBANON ? totals.deposit : 0;
 
@@ -175,6 +187,7 @@ export function buildUpdateMessage(b: any, langIn?: string | null): string {
     b.city || b.country ? `${t.location}: ${[b.city, b.country].filter(Boolean).join(", ")}` : null,
     t.staffs[b.staff] ? `${t.staff}: ${t.staffs[b.staff]}` : null,
     t.serviceTypes[b.serviceType] ? `${t.serviceType}: ${t.serviceTypes[b.serviceType]}` : null,
+    payment ? `${t.paymentMethod}: ${payment}` : null,
     `${t.date}: ${longDate(b.date, lang)}`,
     `${t.time}: ${b.hour}`,
     minutes ? `${t.duration}: ${minutes} ${t.mins}` : null,

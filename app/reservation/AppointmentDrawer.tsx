@@ -7,6 +7,7 @@ import {
   DEFAULT_TIME_ZONE,
   LEBANON,
   OPEN_HOURS,
+  PAYMENT_METHODS,
   SERVICE_TYPES,
   STAFF,
   STATUSES,
@@ -16,6 +17,8 @@ import {
   defaultTaxPercent,
   factorLabel,
   isTooSoon,
+  paymentFeePercentFor,
+  paymentMethodOf,
 } from "../utils/appointments";
 import { buildUpdateMessage, messageLang, whatsappLink } from "../utils/appointmentMessage";
 import { Copy, MessageCircle, Send, X } from "lucide-react";
@@ -40,6 +43,9 @@ export type Draft = {
   notes: string;
   taxPercent: number | string;
   discountPercent?: number | string;
+  /** "whish" | "card" | "bank", "" when not set; the % is the booking's own (see paymentFeePercentFor) */
+  paymentMethod?: string;
+  paymentFeePercent?: number | string | null;
   cart: { id?: string; title: string; cat?: string; price: number | string; qty: number | string; duration?: number | string | null }[];
   cancelledBy?: string | null;
   cancelledAt?: string | null;
@@ -84,7 +90,8 @@ type Props = {
 /**
  * Fresha-style appointment drawer: every detail of the booking can be edited
  * (client, date & time, team member, place, salon/home, services and prices,
- * tax, notes, status, payment). Totals follow the website's rules live.
+ * tax, notes, status, payment method and status). Totals follow the
+ * website's rules live.
  */
 export default function AppointmentDrawer({
   draft: initial,
@@ -193,6 +200,10 @@ export default function AppointmentDrawer({
     setDirty(true);
   };
 
+  // Another payment method brings its fee; picking the saved one back keeps the booking's own %
+  const setPayment = (method: string) =>
+    set({ paymentMethod: method, paymentFeePercent: paymentFeePercentFor(method, initial) });
+
   const cart = d.cart.map((c) => ({
     ...c,
     price: Number(c.price) || 0,
@@ -205,6 +216,7 @@ export default function AppointmentDrawer({
     serviceType: d.serviceType,
     taxPercent: Number(d.taxPercent) || 0,
     discountPercent: isNew ? 0 : Number(d.discountPercent) || 0,
+    paymentFeePercent: paymentFeePercentFor(d.paymentMethod, d),
   });
   const minutes = cart.reduce((a, c) => a + (Number(c.duration) || 0) * c.qty, 0);
   const st = statusOf(d.status);
@@ -569,21 +581,34 @@ export default function AppointmentDrawer({
             {d.country === LEBANON && d.city.trim().toLowerCase() === "beirut" && (
               <p style={{ fontSize: 12, color: "#6b7280", marginTop: -4 }}>Beirut is tax free.</p>
             )}
-            {!isNew && (
+            <div className="fz-row">
               <div className="fz-field">
-                <label htmlFor="fz-discount">Discount (%)</label>
-                <input
-                  id="fz-discount"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="0.5"
-                  placeholder="0"
-                  value={d.discountPercent ?? ""}
-                  onChange={(e) => set({ discountPercent: e.target.value })}
-                />
+                <label htmlFor="fz-payment">Payment method</label>
+                <select id="fz-payment" value={d.paymentMethod || ""} onChange={(e) => setPayment(e.target.value)}>
+                  <option value="">Not set (no fee)</option>
+                  {PAYMENT_METHODS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} (+{p.fee}%)
+                    </option>
+                  ))}
+                </select>
               </div>
-            )}
+              {!isNew && (
+                <div className="fz-field">
+                  <label htmlFor="fz-discount">Discount (%)</label>
+                  <input
+                    id="fz-discount"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.5"
+                    placeholder="0"
+                    value={d.discountPercent ?? ""}
+                    onChange={(e) => set({ discountPercent: e.target.value })}
+                  />
+                </div>
+              )}
+            </div>
             <div className="fz-sum">
               <div>
                 <span>Subtotal</span>
@@ -605,6 +630,14 @@ export default function AppointmentDrawer({
                 <div>
                   <span>Tax ({totals.taxPercent}%)</span>
                   <span>{money(totals.tax)}</span>
+                </div>
+              )}
+              {totals.paymentFee > 0 && (
+                <div>
+                  <span>
+                    {paymentMethodOf(d.paymentMethod)?.name} fee ({totals.paymentFeePercent}%)
+                  </span>
+                  <span>{money(totals.paymentFee)}</span>
                 </div>
               )}
               <div className="fz-sum-total">

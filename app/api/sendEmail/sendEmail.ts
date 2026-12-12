@@ -13,7 +13,10 @@ type EmailPayload = {
     hour: string;
     country: string;
     city: string;
+    paymentMethod?: string | null; // "whish" | "card" | "bank"
 };
+
+const PAYMENT_NAMES: Record<string, string> = { whish: "Whish", card: "Visa / Mastercard", bank: "Bank transfer" };
 
 export const sendEmail = async (data: EmailPayload) => {
     const {
@@ -26,7 +29,9 @@ export const sendEmail = async (data: EmailPayload) => {
         hour,
         country,
         city,
+        paymentMethod,
     } = data;
+    const paidWith = PAYMENT_NAMES[paymentMethod || ""] || "";
 
     // Bookings outside Lebanon are confirmed with a 25% down payment;
     // inside Lebanon there is no deposit, so the payment is the full total
@@ -47,7 +52,7 @@ Email: ${email}
 Phone: ${phone}
 Appointment Date: ${date} - ${hour}
 
-${amountLabel}: $${amount}
+${amountLabel}: $${amount}${paidWith ? `\nPayment Method: ${paidWith}` : ""}
 
 Rafi Daham
         `,
@@ -71,6 +76,7 @@ Rafi Daham
 
     <h3>${amountLabel}</h3>
     <p style="font-size:18px;"><strong>$${amount}</strong></p>
+    ${paidWith ? `<p><strong>Payment Method:</strong> ${paidWith}</p>` : ""}
 
     <p style="margin-top:30px;">— Rafi Daham</p>
   </div>

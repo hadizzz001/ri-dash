@@ -7,6 +7,8 @@
  *    "Prices & Tax" page (Tax.outsideFactor, 4 until one is saved).
  *  - Home service doubles the services inside Lebanon.
  *  - Tax applies only once a city outside Beirut is set.
+ *  - The payment method adds its fee, a percentage of the total after
+ *    discount and tax: Whish 1.5%, Visa / Mastercard and bank transfer 3.5%.
  *  - Bookings outside Lebanon are confirmed with a 25% deposit.
  *  - A new appointment has to start more than 30 minutes from now, on the
  *    clock of its country. Editing or moving an existing one isn't limited.
@@ -55,6 +57,31 @@ export const SERVICE_TYPES = [
   { id: "salon", name: "Salon" },
   { id: "home", name: "Home service" },
 ];
+
+/** How the client pays and the fee it adds (%): same list as the website (my-app/app/lib/bookingPrice.js). */
+export const PAYMENT_METHODS = [
+  { id: "whish", name: "Whish", fee: 1.5 },
+  { id: "card", name: "Visa / Mastercard", fee: 3.5 },
+  { id: "bank", name: "Bank transfer", fee: 3.5 },
+] as const;
+
+export const paymentMethodOf = (id?: string | null) => PAYMENT_METHODS.find((p) => p.id === id);
+
+/**
+ * The fee (%) of an appointment paid with `method`. While `saved` (the
+ * appointment as stored) keeps that method, its own % is kept, so a later
+ * change of the rates above never re-prices an existing booking; a new
+ * method takes today's rate. 0 without a method (older bookings).
+ */
+export function paymentFeePercentFor(method: string | null | undefined, saved?: any) {
+  const m = paymentMethodOf(method);
+  if (!m) return 0;
+  const kept = saved?.paymentFeePercent;
+  const n = Number(kept);
+  return saved?.paymentMethod === m.id && kept != null && kept !== "" && Number.isFinite(n) && n >= 0 && n <= 100
+    ? n
+    : m.fee;
+}
 
 export const OPEN_FROM = 8; // 08:00
 export const OPEN_UNTIL = 24; // midnight
@@ -137,7 +164,15 @@ export function computeTotals(
     serviceType,
     taxPercent,
     discountPercent = 0,
-  }: { country: string; city: string; serviceType: string; taxPercent: number; discountPercent?: number }
+    paymentFeePercent = 0,
+  }: {
+    country: string;
+    city: string;
+    serviceType: string;
+    taxPercent: number;
+    discountPercent?: number;
+    paymentFeePercent?: number;
+  }
 ) {
   const subtotal = round2(cart.reduce((a, i) => a + Number(i.price) * (Number(i.qty) || 1), 0));
   const homeFee = serviceType === "home" && country === LEBANON ? subtotal : 0;
@@ -147,9 +182,24 @@ export function computeTotals(
   // Tax applies to home service only — salon bookings are tax free.
   const rate = serviceType === "home" ? defaultTaxPercent(country, city, taxPercent) : 0;
   const tax = round2(((subtotal + homeFee - disc) * rate) / 100);
-  const total = round2(subtotal + homeFee - disc + tax);
+  // The payment method's fee is a share of all of the above, tax included
+  const beforeFee = round2(subtotal + homeFee - disc + tax);
+  const feePct = Math.min(100, Math.max(0, Number(paymentFeePercent) || 0));
+  const paymentFee = round2((beforeFee * feePct) / 100);
+  const total = round2(beforeFee + paymentFee);
   const deposit = country && country !== LEBANON ? round2(total * DEPOSIT_RATE) : 0;
-  return { subtotal, homeFee, discountPercent: pct, discount: disc, taxPercent: rate, tax, total, deposit };
+  return {
+    subtotal,
+    homeFee,
+    discountPercent: pct,
+    discount: disc,
+    taxPercent: rate,
+    tax,
+    paymentFeePercent: feePct,
+    paymentFee,
+    total,
+    deposit,
+  };
 }
 
 /**

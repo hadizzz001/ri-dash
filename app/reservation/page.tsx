@@ -334,6 +334,7 @@ export default function AppointmentsCalendar() {
     staff: "",
     status: "confirmed",
     paid: false,
+    paymentMethod: "",
     notes: "",
     taxPercent: defaultTaxPercent("Lebanon", "Beirut", globalTax),
     cart: [],
@@ -363,6 +364,8 @@ export default function AppointmentsCalendar() {
         notes: o.notes || "",
         taxPercent: o.taxPercent != null ? Number(o.taxPercent) || 0 : 0,
         discountPercent: discountPercentOf(o) || "",
+        paymentMethod: o.paymentMethod || "",
+        paymentFeePercent: o.paymentFeePercent ?? null,
         cart: Array.isArray(o.cart) ? o.cart.map((c: any) => ({ ...c })) : [],
         cancelledAt: o.cancelledAt || null,
         cancelledBy: o.cancelledBy || null,
@@ -458,6 +461,7 @@ export default function AppointmentsCalendar() {
         notes: d.notes,
         taxPercent: Number(d.taxPercent) || 0,
         ...(isNew ? {} : { discountPercent: Math.min(100, Math.max(0, Number(d.discountPercent) || 0)) }),
+        paymentMethod: d.paymentMethod || "",
         cart,
       });
       upsert(saved);
@@ -492,6 +496,7 @@ export default function AppointmentsCalendar() {
           hour: saved.hour,
           country: saved.country,
           city: saved.city,
+          paymentMethod: saved.paymentMethod,
         } as any).catch((e: any) => console.error("Receipt email failed:", e));
       }
     } catch (e: any) {
