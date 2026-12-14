@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import prisma from "../../../prisma";
-import { cleanCart } from "../../utils/appointments";
+import { cleanCart, DEFAULT_PAYMENT_METHOD } from "../../utils/appointments";
 import { DEVICE_COOKIE } from "../../constants";
 
 /**
@@ -141,7 +141,8 @@ export const notifyAppointmentChanged = safely(async (before: any, after: any) =
     !sameServices(before.cart, after.cart) ||
     Number(before.total) !== Number(after.total) ||
     (before.serviceType || "") !== (after.serviceType || "") ||
-    (before.paymentMethod || "") !== (after.paymentMethod || "");
+    // a booking saved before methods existed is cash: saving it as cash changes nothing for the client
+    (before.paymentMethod || DEFAULT_PAYMENT_METHOD) !== (after.paymentMethod || DEFAULT_PAYMENT_METHOD);
   const otherFields = ["name", "phone", "email", "notes", "staff"].some((k) => (before[k] || "") !== (after[k] || ""));
   const paidNow = !before.paid && !!after.paid;
   const isUpcoming = String(after.date) >= new Date().toISOString().slice(0, 10);

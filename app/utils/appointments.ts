@@ -8,7 +8,8 @@
  *  - Home service doubles the services inside Lebanon.
  *  - Tax applies only once a city outside Beirut is set.
  *  - The payment method adds its fee, a percentage of the total after
- *    discount and tax: Whish 1.5%, Visa / Mastercard and bank transfer 3.5%.
+ *    discount and tax: Whish 1.5%, Visa / Mastercard and bank transfer 3.5%,
+ *    cash nothing. Every appointment has one (cash by default).
  *  - Bookings outside Lebanon are confirmed with a 25% deposit.
  *  - A new appointment has to start more than 30 minutes from now, on the
  *    clock of its country. Editing or moving an existing one isn't limited.
@@ -63,7 +64,14 @@ export const PAYMENT_METHODS = [
   { id: "whish", name: "Whish", fee: 1.5 },
   { id: "card", name: "Visa / Mastercard", fee: 3.5 },
   { id: "bank", name: "Bank transfer", fee: 3.5 },
+  { id: "cash", name: "Cash", fee: 0 },
 ] as const;
+
+/**
+ * A new appointment's method, and the one shown for bookings saved before
+ * methods existed: it has no fee, so their total doesn't change.
+ */
+export const DEFAULT_PAYMENT_METHOD = "cash";
 
 export const paymentMethodOf = (id?: string | null) => PAYMENT_METHODS.find((p) => p.id === id);
 

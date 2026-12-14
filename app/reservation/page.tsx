@@ -17,6 +17,7 @@ import AppointmentDrawer, { Draft, Service, statusOf } from "./AppointmentDrawer
 import { sendEmail } from "../api/sendEmail/sendEmail";
 import {
   DEFAULT_OUTSIDE_FACTOR,
+  DEFAULT_PAYMENT_METHOD,
   DEFAULT_TIME_ZONE,
   LEBANON,
   OPEN_FROM,
@@ -334,7 +335,7 @@ export default function AppointmentsCalendar() {
     staff: "",
     status: "confirmed",
     paid: false,
-    paymentMethod: "",
+    paymentMethod: DEFAULT_PAYMENT_METHOD,
     notes: "",
     taxPercent: defaultTaxPercent("Lebanon", "Beirut", globalTax),
     cart: [],
@@ -364,7 +365,8 @@ export default function AppointmentsCalendar() {
         notes: o.notes || "",
         taxPercent: o.taxPercent != null ? Number(o.taxPercent) || 0 : 0,
         discountPercent: discountPercentOf(o) || "",
-        paymentMethod: o.paymentMethod || "",
+        // saved before methods existed: shown as cash, which keeps its total
+        paymentMethod: o.paymentMethod || DEFAULT_PAYMENT_METHOD,
         paymentFeePercent: o.paymentFeePercent ?? null,
         cart: Array.isArray(o.cart) ? o.cart.map((c: any) => ({ ...c })) : [],
         cancelledAt: o.cancelledAt || null,
@@ -461,7 +463,7 @@ export default function AppointmentsCalendar() {
         notes: d.notes,
         taxPercent: Number(d.taxPercent) || 0,
         ...(isNew ? {} : { discountPercent: Math.min(100, Math.max(0, Number(d.discountPercent) || 0)) }),
-        paymentMethod: d.paymentMethod || "",
+        paymentMethod: d.paymentMethod || DEFAULT_PAYMENT_METHOD,
         cart,
       });
       upsert(saved);
@@ -496,7 +498,8 @@ export default function AppointmentsCalendar() {
           hour: saved.hour,
           country: saved.country,
           city: saved.city,
-          paymentMethod: saved.paymentMethod,
+          // older bookings without one show as cash in the drawer: the receipt says the same
+          paymentMethod: saved.paymentMethod || DEFAULT_PAYMENT_METHOD,
         } as any).catch((e: any) => console.error("Receipt email failed:", e));
       }
     } catch (e: any) {

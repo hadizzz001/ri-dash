@@ -81,9 +81,10 @@ model Order {
   // discountPercent is what the team sets, discount the $ amount it takes off
   discount        String?
   discountPercent String?
-  // How the client pays: "whish" | "card" (Visa / Mastercard) | "bank";
-  // missing on older bookings. Its fee (% and $) is added to the total after
-  // tax; the website picks it on the booking page, the calendar can change it
+  // How the client pays: "whish" | "card" (Visa / Mastercard) | "bank" |
+  // "cash"; missing on older bookings (the calendar shows them as cash). Its
+  // fee (% and $; none for cash) is added to the total after tax; the website
+  // picks it on the booking page, the calendar can change it
   paymentMethod     String?
   paymentFeePercent String?
   paymentFee        String?

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { buildUpdate, findClash, timeZoneOfCountry } from "./appointmentData";
 import { scheduleHourReminders } from "./hourReminder";
 import {
+    DEFAULT_PAYMENT_METHOD,
     TOO_SOON_ERROR,
     bookingCutoff,
     isTooSoon,
@@ -58,7 +59,15 @@ export const POST = async (req: Request) => {
         }
 
         const { errors, order, booking } = buildUpdate(
-            { serviceType: "salon", status: "confirmed", phone: "", email: "", notes: "", ...body },
+            {
+                serviceType: "salon",
+                status: "confirmed",
+                phone: "",
+                email: "",
+                notes: "",
+                paymentMethod: DEFAULT_PAYMENT_METHOD,
+                ...body,
+            },
             {}
         );
         if (errors.length) return NextResponse.json({ error: errors.join(". ") }, { status: 400 });

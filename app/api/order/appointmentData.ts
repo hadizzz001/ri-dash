@@ -4,6 +4,7 @@ import {
   DEFAULT_TIME_ZONE,
   SERVICE_TYPES,
   STAFF,
+  DEFAULT_PAYMENT_METHOD,
   STATUSES,
   cleanCart,
   computeTotals,
@@ -56,9 +57,10 @@ export function buildUpdate(body: any, current: any = {}) {
   }
   if ("paid" in body) order.paid = !!body.paid;
   if ("paymentMethod" in body) {
-    const method = String(body.paymentMethod ?? "").trim();
-    if (method && !paymentMethodOf(method)) errors.push("Unknown payment method");
-    else order.paymentMethod = method || null;
+    // Every appointment has one: none sent (a calendar page opened before cash existed) is cash
+    const method = String(body.paymentMethod ?? "").trim() || DEFAULT_PAYMENT_METHOD;
+    if (!paymentMethodOf(method)) errors.push("Unknown payment method");
+    else order.paymentMethod = method;
   }
 
   if ("name" in order && !order.name) errors.push("Client name is required");

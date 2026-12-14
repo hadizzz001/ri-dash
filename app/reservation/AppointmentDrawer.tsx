@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   COUNTRIES,
   DEFAULT_OUTSIDE_FACTOR,
+  DEFAULT_PAYMENT_METHOD,
   DEFAULT_TIME_ZONE,
   LEBANON,
   OPEN_HOURS,
@@ -43,7 +44,7 @@ export type Draft = {
   notes: string;
   taxPercent: number | string;
   discountPercent?: number | string;
-  /** "whish" | "card" | "bank", "" when not set; the % is the booking's own (see paymentFeePercentFor) */
+  /** "whish" | "card" | "bank" | "cash"; the % is the booking's own (see paymentFeePercentFor) */
   paymentMethod?: string;
   paymentFeePercent?: number | string | null;
   cart: { id?: string; title: string; cat?: string; price: number | string; qty: number | string; duration?: number | string | null }[];
@@ -584,11 +585,10 @@ export default function AppointmentDrawer({
             <div className="fz-row">
               <div className="fz-field">
                 <label htmlFor="fz-payment">Payment method</label>
-                <select id="fz-payment" value={d.paymentMethod || ""} onChange={(e) => setPayment(e.target.value)}>
-                  <option value="">Not set (no fee)</option>
+                <select id="fz-payment" value={d.paymentMethod || DEFAULT_PAYMENT_METHOD} onChange={(e) => setPayment(e.target.value)}>
                   {PAYMENT_METHODS.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} (+{p.fee}%)
+                      {p.fee ? `${p.name} (+${p.fee}%)` : p.name}
                     </option>
                   ))}
                 </select>

@@ -13,10 +13,15 @@ type EmailPayload = {
     hour: string;
     country: string;
     city: string;
-    paymentMethod?: string | null; // "whish" | "card" | "bank"
+    paymentMethod?: string | null; // "whish" | "card" | "bank" | "cash"
 };
 
-const PAYMENT_NAMES: Record<string, string> = { whish: "Whish", card: "Visa / Mastercard", bank: "Bank transfer" };
+const PAYMENT_NAMES: Record<string, string> = {
+    whish: "Whish",
+    card: "Visa / Mastercard",
+    bank: "Bank transfer",
+    cash: "Cash",
+};
 
 export const sendEmail = async (data: EmailPayload) => {
     const {
