@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   COUNTRIES,
   DEFAULT_OUTSIDE_FACTOR,
@@ -22,6 +22,17 @@ import {
   paymentMethodOf,
 } from "../utils/appointments";
 import { buildUpdateMessage, messageLang, whatsappLink } from "../utils/appointmentMessage";
+import {
+  formatPhoneTyping,
+  internationalPhone,
+  isValidPhone,
+  nationalDigits,
+  parseInternational,
+  phoneCountryOptions,
+  phoneHint,
+  phoneRules,
+  splitPhone,
+} from "../utils/phoneNumbers";
 import { Copy, MessageCircle, Send, X } from "lucide-react";
 import { sendUpdateEmail } from "../api/sendEmail/sendUpdateEmail";
 
@@ -120,6 +131,92 @@ export default function AppointmentDrawer({
   const [msgLang, setMsgLang] = useState<string>("en");
   const [msgText, setMsgText] = useState("");
 
+  // The phone: a country code and the number box. d.phone keeps the text as
+  // saved until the phone is edited; it then becomes +961 71 123 456.
+  const phoneOf = (saved: string) => {
+    const { iso, national } = splitPhone(saved || "");
+    return { iso, box: formatPhoneTyping(iso, national) };
+  };
+  const [phoneIso, setPhoneIso] = useState(() => phoneOf(initial.phone).iso);
+  const [phoneBox, setPhoneBox] = useState(() => phoneOf(initial.phone).box);
+  const [phoneEdited, setPhoneEdited] = useState(false);
+  const [phoneShowError, setPhoneShowError] = useState(false);
+  const phoneCodes = useMemo(() => phoneCountryOptions(), []);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const phoneCaret = useRef<number | null>(null); // digits to keep before the caret once the box is re-spaced
+  const phoneRule = phoneRules(phoneIso);
+  const phoneTooLong =
+    !!phoneRule && !phoneBox.startsWith("+") && nationalDigits(phoneIso, phoneBox).length > phoneRule.lengths[phoneRule.lengths.length - 1];
+  // Only an edited phone is checked: older bookings keep theirs as saved
+  const phoneProblem = phoneEdited && !!phoneBox.trim() && !isValidPhone(phoneIso, phoneBox);
+  const savedWithoutCode = !phoneEdited && !!initial.phone && !parseInternational(initial.phone) && !isValidPhone(phoneIso, initial.phone);
+
+  const changePhone = (iso: string, box: string) => {
+    setPhoneIso(iso);
+    setPhoneBox(box);
+    setPhoneEdited(true);
+    const digits = box.replace(/\D/g, "");
+    set({ phone: digits ? internationalPhone(iso, box) || `+${phoneRules(iso)?.dial} ${box.trim()}` : "" });
+  };
+
+  // The caret stays after the same digits when spaces come and go
+  useLayoutEffect(() => {
+    const el = phoneRef.current;
+    const want = phoneCaret.current;
+    phoneCaret.current = null;
+    if (!el || want == null || document.activeElement !== el) return;
+    let pos = 0;
+    for (let seen = 0; pos < el.value.length && seen < want; pos += 1) if (/[\d+]/.test(el.value[pos])) seen += 1;
+    el.setSelectionRange(pos, pos);
+  }, [phoneBox]);
+
+  /** Typing: spaced as numbers of that country are; a number pasted with its code (+966 …) moves the code to the picker. */
+  const onPhoneInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const el = e.target;
+    let value = el.value;
+    let caret = el.selectionStart ?? value.length;
+    const chars = (x: string) => x.replace(/[^\d+]/g, "");
+    // Backspace / Delete on a space takes the digit beside it, not just the space
+    const type = (e.nativeEvent as InputEvent)?.inputType;
+    if ((type === "deleteContentBackward" || type === "deleteContentForward") && value.length < phoneBox.length && chars(value) === chars(phoneBox)) {
+      let i = caret;
+      if (type === "deleteContentBackward") {
+        i -= 1;
+        while (i >= 0 && !/\d/.test(value[i])) i -= 1;
+      } else {
+        while (i < value.length && !/\d/.test(value[i])) i += 1;
+      }
+      if (i >= 0 && i < value.length) {
+        value = value.slice(0, i) + value.slice(i + 1);
+        if (type === "deleteContentBackward") caret = i;
+      }
+    }
+    let iso = phoneIso;
+    let keep: number | null = chars(value.slice(0, caret)).length;
+    const intl = parseInternational(value, phoneIso);
+    if (intl) {
+      iso = intl.iso;
+      value = intl.national;
+      keep = null;
+    }
+    phoneCaret.current = keep;
+    changePhone(iso, formatPhoneTyping(iso, value));
+    setPhoneShowError(false);
+  };
+
+  // Leaving the box: a right number is shown as it is saved (no leading 0, no code typed twice)
+  const onPhoneBlur = () => {
+    if (phoneEdited && isValidPhone(phoneIso, phoneBox)) setPhoneBox(formatPhoneTyping(phoneIso, nationalDigits(phoneIso, phoneBox)));
+  };
+
+  /** False (and the message shown) while the edited phone isn't a number of its country. */
+  const phoneOk = () => {
+    if (!phoneProblem) return true;
+    setPhoneShowError(true);
+    phoneRef.current?.focus();
+    return false;
+  };
+
   const openMessage = (lang = messageLang(d.lang)) => {
     setMsgLang(lang);
     setMsgText(buildUpdateMessage(d, lang));
@@ -130,6 +227,7 @@ export default function AppointmentDrawer({
   const [emailNote, setEmailNote] = useState("");
 
   const sendMessage = (alsoSave: boolean) => {
+    if (!phoneOk()) return setMsgOpen(false);
     window.open(whatsappLink(d.phone, msgText), "_blank", "noopener");
     // Every update sent on WhatsApp also goes to the client's email
     if (d.email) {
@@ -146,6 +244,7 @@ export default function AppointmentDrawer({
 
   // Saving an edited appointment also sends the full update on WhatsApp + email
   const saveAndNotify = async (target: Draft = d) => {
+    if (!phoneOk()) return;
     const d = target;
     const ready =
       d.name.trim() && d.date && d.hour && d.country && d.city.trim() &&
@@ -173,6 +272,12 @@ export default function AppointmentDrawer({
   useEffect(() => {
     setD(initial);
     setDirty(false);
+    const phone = phoneOf(initial.phone);
+    setPhoneIso(phone.iso);
+    setPhoneBox(phone.box);
+    setPhoneEdited(false);
+    setPhoneShowError(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
   // Esc closes
@@ -357,7 +462,45 @@ export default function AppointmentDrawer({
             <div className="fz-row">
               <div className="fz-field">
                 <label htmlFor="fz-phone">Phone</label>
-                <input id="fz-phone" inputMode="tel" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
+                <div className="fz-phone">
+                  {/* the closed picker shows 🇱🇧 +961; the list (native) names every country */}
+                  <div className="fz-phone-code">
+                    <span aria-hidden="true">{phoneCodes.find((o) => o.value === phoneIso)?.display}</span>
+                    <select
+                      aria-label="Country code"
+                      value={phoneIso}
+                      onChange={(e) => {
+                        changePhone(e.target.value, formatPhoneTyping(e.target.value, phoneBox));
+                        setPhoneShowError(false);
+                        phoneRef.current?.focus();
+                      }}
+                    >
+                      {phoneCodes.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    id="fz-phone"
+                    ref={phoneRef}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder={phoneRule?.example}
+                    value={phoneBox}
+                    onChange={onPhoneInput}
+                    onBlur={onPhoneBlur}
+                    aria-invalid={phoneProblem && (phoneShowError || phoneTooLong)}
+                    style={phoneProblem && (phoneShowError || phoneTooLong) ? { borderColor: "#dc2626" } : undefined}
+                  />
+                </div>
+                {phoneProblem && (phoneShowError || phoneTooLong) ? (
+                  <small style={{ color: "#dc2626" }}>Not a valid number for {phoneHint(phoneIso)}</small>
+                ) : savedWithoutCode ? (
+                  <small style={{ color: "#b45309" }}>Saved without a country code ({initial.phone}): pick its country and check the number.</small>
+                ) : null}
               </div>
               <div className="fz-field">
                 <label htmlFor="fz-email">Email</label>
@@ -680,11 +823,11 @@ export default function AppointmentDrawer({
                       Cancel appointment & notify client
                     </button>
                   ) : (
-                    <button type="button" onClick={() => (setMenu(false), onSave({ ...d, status: "pending" }))}>
+                    <button type="button" onClick={() => (setMenu(false), phoneOk() && onSave({ ...d, status: "pending" }))}>
                       Restore appointment
                     </button>
                   )}
-                  <button type="button" onClick={() => (setMenu(false), onSave({ ...d, status: "no-show" }))}>
+                  <button type="button" onClick={() => (setMenu(false), phoneOk() && onSave({ ...d, status: "no-show" }))}>
                     Mark as no-show
                   </button>
                   {d.phone && (

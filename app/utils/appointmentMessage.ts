@@ -4,6 +4,7 @@
  * so the client sees every detail of the booking, in their language.
  */
 import { LEBANON, computeTotals, discountPercentOf, paymentFeePercentFor } from "./appointments";
+import { whatsappNumber } from "./phoneNumbers";
 
 type Lang = "en" | "ar" | "fr";
 
@@ -182,7 +183,8 @@ export function buildUpdateMessage(b: any, langIn?: string | null): string {
     b.reference ? `${t.reference}: ${b.reference}` : null,
     status ? `${t.status}: ${status}` : null,
     `${t.name}: ${b.name}`,
-    b.phone ? `${t.phone}: ${b.phone}` : null,
+    // kept left to right in Arabic, or +961 71 123 456 shows its groups reversed
+    b.phone ? `${t.phone}: ${lang === "ar" ? `\u2066${b.phone}\u2069` : b.phone}` : null,
     b.email ? `${t.email}: ${b.email}` : null,
     b.city || b.country ? `${t.location}: ${[b.city, b.country].filter(Boolean).join(", ")}` : null,
     t.staffs[b.staff] ? `${t.staff}: ${t.staffs[b.staff]}` : null,
@@ -209,6 +211,6 @@ export function buildUpdateMessage(b: any, langIn?: string | null): string {
     .join("\n");
 }
 
-/** wa.me link with the message pre-filled. */
+/** wa.me link with the message pre-filled (a phone saved without its code is taken as Lebanese, see whatsappNumber). */
 export const whatsappLink = (phone: string, text: string) =>
-  `https://wa.me/${String(phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+  `https://wa.me/${whatsappNumber(String(phone || ""))}?text=${encodeURIComponent(text)}`;
