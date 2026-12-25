@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
-  PlusSquare,
   Scissors,
   Database,
   FolderPlus,
@@ -58,7 +57,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Services",
     items: [
       { href: "/service-menu", label: "Services Menu", icon: ReceiptText },
-      { href: "/products", label: "Add Item", icon: PlusSquare },
       { href: "/service", label: "Add Service", icon: Scissors },
       { href: "/servicedata", label: "Services Data", icon: Database },
       { href: "/cat", label: "Add Category", icon: FolderPlus },

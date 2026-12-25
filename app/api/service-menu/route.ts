@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * and duration / catOrder / order aren't in the model.
  *
  * Saving sends the whole list back with the fingerprint it was loaded with:
- * if anything changed since (another tab, Add Item, a category renamed), the
+ * if anything changed since (another tab, a category renamed), the
  * save is refused instead of overwriting it. Services keep their ids, so a
  * client's booking in progress still finds them.
  */
@@ -90,7 +90,7 @@ const fingerprintOf = (docs: Doc[]) =>
     .digest("hex");
 
 const CHANGED_ELSEWHERE =
-  "The services were changed somewhere else (another tab, Add Item or Add Category) after you opened this page. Reload to see the latest list, then make your changes again.";
+  "The services were changed somewhere else (another tab or Add Category) after you opened this page. Reload to see the latest list, then make your changes again.";
 
 export async function GET() {
   try {
@@ -163,9 +163,9 @@ export async function PUT(req: Request) {
         if (inserts.length) await tx.$runCommandRaw({ insert: "Product", documents: inserts });
         if (deletes.length) await tx.$runCommandRaw({ delete: "Product", deletes });
 
-        // A renamed category is renamed in the Categories list too (Add Item's
-        // choices). In two steps, so two categories can swap names; a name the
-        // list already has isn't added twice.
+        // A renamed category is renamed in the Categories list too (the Add
+        // Category page). In two steps, so two categories can swap names; a
+        // name the list already has isn't added twice.
         const renames = categories.filter((c) => c.from && c.from !== c.title);
         if (renames.length) {
           const stamp = Date.now();
@@ -183,7 +183,7 @@ export async function PUT(req: Request) {
               await tx.$runCommandRaw({ update: "Cat", updates: [{ q: { title: parked[i] }, u: { $set: { title } }, multi: true }] });
           }
         }
-        // A category made on this page is offered by Add Item too
+        // A category made on this page is added to the Categories list too
         for (const c of categories.filter((c) => c.from === undefined)) {
           const has: any = await tx.$runCommandRaw({ find: "Cat", filter: { title: c.title }, limit: 1 });
           if (!has?.cursor?.firstBatch?.length) await tx.$runCommandRaw({ insert: "Cat", documents: [{ title: c.title }] });
