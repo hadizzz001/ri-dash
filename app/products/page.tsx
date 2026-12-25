@@ -60,7 +60,7 @@ useEffect(() => {
 
     if (response.ok) {
       alert('Product added successfully!');
-      window.location.href = '/dashboard';
+      window.location.href = '/service-menu';
     } else {
       alert('Failed to add product');
     }

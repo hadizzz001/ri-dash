@@ -38,16 +38,6 @@ export async function GET() {
       }
     }
 
-    // Collections without a Prisma model, read raw (the website's Services Menu)
-    for (const name of ["ServiceMenu"]) {
-      try {
-        const res = await prisma.$runCommandRaw({ find: name, filter: {} });
-        zip.file(`${name}.json`, JSON.stringify(res?.cursor?.firstBatch ?? [], null, 2));
-      } catch (err) {
-        zip.file(`${name}.error.txt`, `Failed to export ${name}: ${err?.message || err}`);
-      }
-    }
-
     const content = await zip.generateAsync({ type: "nodebuffer" });
     const ts = new Date().toISOString().replace(/[:.]/g, "-");
 

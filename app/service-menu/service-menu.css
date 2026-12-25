@@ -1,14 +1,16 @@
-/* Services Menu editor (/service-menu) */
+/* Services Menu editor (/service-menu): the services clients book, by category */
 
-.smenu-hint { margin: -4px 0 16px; }
 .smenu-alert-btn { margin-left: auto; }
+
+.smenu-tools { display: grid; gap: 8px; margin-bottom: 16px; }
+.smenu-search { max-width: 420px; }
 
 .smenu-cat__head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .smenu .rd-input.smenu-cat__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
 
-/* service | price | move & delete */
+/* service | price | duration | description, move & delete */
 .smenu-cols,
-.smenu-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px 110px; gap: 8px; align-items: center; }
+.smenu-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 110px 146px; gap: 8px; align-items: center; }
 .smenu-cols {
   padding: 0 2px 6px;
   font-size: 11.5px;
@@ -20,6 +22,27 @@
 .smenu-rows { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
 .smenu-row .rd-row-actions { justify-content: flex-end; }
 .smenu-none { margin: 0 0 12px; }
+
+/* "$" before the price, "min" after the duration, inside the box */
+.smenu-adorn { position: relative; display: block; margin: 0; }
+.smenu-adorn > span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--rd-muted);
+  pointer-events: none;
+}
+.smenu-adorn--before > span { left: 10px; }
+.smenu-adorn--before .rd-input { padding-left: 22px; }
+.smenu-adorn--after > span { right: 10px; }
+.smenu-adorn--after .rd-input { padding-right: 36px; }
+
+/* a service with a description shows it on its button */
+.smenu-desc-btn.has-text { color: var(--rd-accent) !important; }
+.smenu-row.is-open .smenu-desc-btn { background: var(--rd-accent-soft); }
+.smenu-desc { grid-column: 1 / -1; display: grid; gap: 4px; padding: 2px 0 6px; }
+.smenu .smenu-desc textarea.rd-input { height: auto; min-height: 60px; padding: 8px 12px; font-size: 13px; resize: vertical; }
 
 .smenu .rd-input.is-bad { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
 .smenu-del:hover:not(:disabled) { background: #fef2f2; color: #dc2626 !important; }
@@ -42,11 +65,20 @@
   box-shadow: 0 10px 30px rgba(24, 24, 27, 0.12);
   font-weight: 500;
 }
+.smenu-bar__text { flex: 1 1 260px; min-width: 0; }
+/* what saving did, in the dashboard's alert colours */
+.smenu-bar.is-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.smenu-bar.is-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 
 @media (max-width: 640px) {
-  /* the name on its own line, then the price with the buttons */
+  /* the name on its own line, then price, duration and the buttons */
   .smenu-cols { display: none; }
-  .smenu-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 10px; border-bottom: 1px solid var(--rd-border); }
+  .smenu-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rd-border);
+  }
   .smenu-row .smenu-name { grid-column: 1 / -1; }
-  .smenu-bar > span { flex-basis: 100%; }
+  .smenu-row .rd-row-actions { gap: 2px; }
+  .smenu-bar__text { flex-basis: 100%; }
 }

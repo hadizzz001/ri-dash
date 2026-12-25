@@ -1,104 +1,20 @@
 /**
- * The Services Menu: the price list on the website's /service1 page, kept in
- * one ServiceMenu document (_id "menu") and edited on the dashboard's
- * Services Menu page (/service-menu). Prices are text, shown on the website
- * exactly as typed ("50$", "120$ – 170$", "From 170$-220$").
+ * The services clients book on the website (collection "Product"), edited on
+ * the dashboard's Services Menu page (/service-menu) as categories of
+ * services in the order the website shows them. The booking page and the
+ * website's Services Menu (/service1) both read this one list, so their
+ * services and prices are always the same.
  *
- * DEFAULT_SERVICE_MENU is the menu as it was hardcoded on the website. It is
- * saved to the database the first time the dashboard page opens; the website
- * shows its own copy of it (my-app/app/lib/serviceMenu.js) until then.
+ * Each service: name, price in USD (saved as text, as the Prisma model
+ * wants), duration in minutes (optional), description (optional, shown on
+ * the booking page). The order is saved as catOrder (the category's place)
+ * and order (the service's place in its category).
  */
 
-export type MenuItem = { title: string; price: string };
-export type MenuCategory = { title: string; items: MenuItem[] };
+export type MenuService = { id?: string; title: string; price: string; duration: string; description: string };
+export type MenuCategory = { title: string; from?: string; items: MenuService[] };
 
-export const MENU_LIMITS = { categories: 60, items: 200, title: 120, price: 60 };
-
-const rows = (list: [string, string][]): MenuItem[] => list.map(([title, price]) => ({ title, price }));
-
-export const DEFAULT_SERVICE_MENU: MenuCategory[] = [
-  {
-    title: "Hair",
-    items: rows([
-      ["Hair Wash", "10$"],
-      ["Blow Dry", "25$"],
-      ["Blow Dry With (EX)", "35$"],
-    ]),
-  },
-  {
-    title: "Hair Cuts Service",
-    items: rows([
-      ["Hair Cut", "50$"],
-      ["Fringe Cut", "25$"],
-      ["Kid’s Cut", "35$"],
-      ["Hair Trim", "35$"],
-    ]),
-  },
-  {
-    title: "Hair Normal",
-    items: rows([
-      ["Simple Hairstyle", "35$"],
-      ["Wave Hair", "35$"],
-      ["Wave – Long", "45$"],
-    ]),
-  },
-  {
-    title: "Hair Coloring Service",
-    items: rows([
-      ["Igora Roots", "60$"],
-      ["Inoa Roots", "70$"],
-      ["Igora Full Color", "70$"],
-      ["Igora Full Color – Long", "80$"],
-      ["Inoa Full Color – Long", "90$"],
-      ["Face Framing", "100$"],
-      ["Toner / Rinsage – Short", "35$"],
-      ["Toner / Rinsage – Long", "50$"],
-      ["Scalp Bleach", "100$"],
-      ["Color Project – Short", "250$"],
-      ["Color Project – Long", "400$"],
-      ["Balayage with Toner", "120$ – 170$"],
-    ]),
-  },
-  {
-    title: "(Healthy) Hair Treatments",
-    items: rows([
-      ["RAFI DAHAM Collagen", "100$ – 160$"],
-      ["Caviar Treatment", "25$ – 50$"],
-      ["GTOX Treatment", "From 170$-220$"],
-      ["CRESTAL Treatment – Short", "150$"],
-      ["CRESTAL Treatment – Long", "220$"],
-      ["EXTE BB Cream – Short", "35$"],
-      ["EXTE BB Cream – Long", "45$"],
-      ["BLOWOUT Treatment – Short", "200$"],
-      ["BLOWOUT Treatment – Long", "300$"],
-    ]),
-  },
-  {
-    title: "Hair Styles",
-    items: rows([
-      ["Curly Hair Style", "45$"],
-      ["Wedding Up Do / Hairstyle", "70$"],
-      ["Half Up", "50$"],
-      ["Ponytail", "50$"],
-      ["Wet Look Style", "35$"],
-      ["Retro Classic Style", "90$"],
-      ["Bride`s Hair (In Salon)", "600$"],
-      ["Bride`s Hair (Outside)", "1300$"],
-      ["ENGAGEMENT Hair (In Salon)", "300$"],
-      ["ENGAGEMENT Hair (Outside)", "700$"],
-    ]),
-  },
-  {
-    title: "HAIR EXTENSION",
-    items: rows([
-      ["Micro Extension", "1.5$- 3$ (1 pc.)"],
-      ["Tape Extension (Planted)", "320$"],
-      ["Tape Extension (Normal)", "250$"],
-      ["Front Wigs Full lase", "800$. 1300$"],
-      ["bangs half haed", "350$ 500$"],
-    ]),
-  },
-];
+export const MENU_LIMITS = { categories: 60, items: 300, title: 120, description: 1000, maxPrice: 100000, maxDuration: 1440 };
 
 /** One line of text: spaces tidied, cut at `max` characters. */
 const line = (v: unknown, max: number) =>
@@ -107,11 +23,27 @@ const line = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
+/** A price as saved ("50", "12.5"), or null when it isn't a price. */
+export const priceText = (v: unknown) => {
+  const s = String(v ?? "").replace(/[$\s]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const n = Number(s);
+  return n <= MENU_LIMITS.maxPrice ? String(n) : null;
+};
+
+/** Minutes as saved, "" for none, or null when it isn't a whole number of minutes. */
+export const durationText = (v: unknown) => {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  if (!/^\d+$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 1 && n <= MENU_LIMITS.maxDuration ? String(n) : null;
+};
+
 /**
- * The menu as it is saved: names and prices tidied, rows with neither a name
- * nor a price dropped, and categories with no name and no services dropped.
- * `problem` says what has to be fixed before saving (a price without a
- * service name, services without a category name, too many rows).
+ * The list as it is saved: text tidied, rows with nothing typed dropped, and
+ * categories without services dropped (a category is just the name its
+ * services share). `problem` says what has to be fixed before saving.
  */
 export function cleanMenu(input: unknown): { categories: MenuCategory[]; problem: string | null } {
   if (!Array.isArray(input)) return { categories: [], problem: "Nothing to save: reload the page and try again." };
@@ -120,22 +52,42 @@ export function cleanMenu(input: unknown): { categories: MenuCategory[]; problem
   const flag = (text: string) => {
     if (!problem) problem = text;
   };
+  const names = new Set<string>();
 
   for (const c of input) {
     const title = line(c?.title, MENU_LIMITS.title);
-    const items: MenuItem[] = [];
+    const items: MenuService[] = [];
     for (const it of Array.isArray(c?.items) ? c.items : []) {
       const name = line(it?.title, MENU_LIMITS.title);
-      const price = line(it?.price, MENU_LIMITS.price);
-      if (!name && !price) continue;
-      if (!name) flag(`A price in “${title || "a category without a name"}” has no service name: type the name or delete the row.`);
-      items.push({ title: name, price });
+      const rawPrice = String(it?.price ?? "").trim();
+      const rawDuration = String(it?.duration ?? "").trim();
+      const description = String(it?.description ?? "").trim().slice(0, MENU_LIMITS.description);
+      if (!name && !rawPrice && !rawDuration && !description) continue;
+      const where = title || "a category without a name";
+      const label = name || "a service without a name";
+      if (!name) flag(`A service in “${where}” has no name: type it or delete the row.`);
+      const price = priceText(rawPrice);
+      if (price === null)
+        flag(rawPrice ? `The price of “${label}” isn't a price: type a number such as 50 or 12.5.` : `Type a price for “${label}” (0 if it's free).`);
+      const duration = durationText(rawDuration);
+      if (duration === null) flag(`The duration of “${label}” must be whole minutes, from 1 to ${MENU_LIMITS.maxDuration}.`);
+      items.push({
+        ...(typeof it?.id === "string" && it.id ? { id: it.id } : {}),
+        title: name,
+        price: price ?? rawPrice,
+        duration: duration ?? rawDuration,
+        description,
+      });
     }
-    if (!title && !items.length) continue;
+    if (!items.length) continue;
     if (!title) flag("A category has services but no name: type its name.");
+    else if (names.has(title.toLowerCase()))
+      flag(`Two categories are called “${title}”: give them different names, or move the services into one.`);
+    names.add(title.toLowerCase());
     if (items.length > MENU_LIMITS.items) flag(`“${title}” has more than ${MENU_LIMITS.items} services.`);
-    categories.push({ title, items });
+    const from = typeof c?.from === "string" ? c.from : undefined;
+    categories.push({ title, ...(from !== undefined ? { from } : {}), items });
   }
-  if (categories.length > MENU_LIMITS.categories) flag(`The menu can have up to ${MENU_LIMITS.categories} categories.`);
+  if (categories.length > MENU_LIMITS.categories) flag(`The list can have up to ${MENU_LIMITS.categories} categories.`);
   return { categories, problem };
 }
