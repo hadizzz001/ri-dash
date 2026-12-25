@@ -1,0 +1,52 @@
+/* Services Menu editor (/service-menu) */
+
+.smenu-hint { margin: -4px 0 16px; }
+.smenu-alert-btn { margin-left: auto; }
+
+.smenu-cat__head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.smenu .rd-input.smenu-cat__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+
+/* service | price | move & delete */
+.smenu-cols,
+.smenu-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px 110px; gap: 8px; align-items: center; }
+.smenu-cols {
+  padding: 0 2px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+.smenu-rows { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.smenu-row .rd-row-actions { justify-content: flex-end; }
+.smenu-none { margin: 0 0 12px; }
+
+.smenu .rd-input.is-bad { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+.smenu-del:hover:not(:disabled) { background: #fef2f2; color: #dc2626 !important; }
+
+/* Save stays in reach at the bottom of the screen while there are changes */
+.smenu-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 20px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-radius);
+  background: var(--rd-surface);
+  box-shadow: 0 10px 30px rgba(24, 24, 27, 0.12);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  /* the name on its own line, then the price with the buttons */
+  .smenu-cols { display: none; }
+  .smenu-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 10px; border-bottom: 1px solid var(--rd-border); }
+  .smenu-row .smenu-name { grid-column: 1 / -1; }
+  .smenu-bar > span { flex-basis: 100%; }
+}

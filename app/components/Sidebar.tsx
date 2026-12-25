@@ -30,6 +30,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  ReceiptText,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -59,6 +60,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/dashboard", label: "All Items", icon: LayoutGrid },
       { href: "/products", label: "Add Item", icon: PlusSquare },
+      { href: "/service-menu", label: "Services Menu", icon: ReceiptText },
       { href: "/service", label: "Add Service", icon: Scissors },
       { href: "/servicedata", label: "Services Data", icon: Database },
       { href: "/cat", label: "Add Category", icon: FolderPlus },
